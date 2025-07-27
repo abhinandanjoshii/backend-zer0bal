@@ -35,7 +35,6 @@ public class ExpenseService {
     public List<ExpenseDTO> getCurrentMonthExpensesForCurrentUser() {
         ProfileEntity profile = profileService.getCurrentProfile();
         LocalDate now = LocalDate.now();
-        // day 1 to last of month
         LocalDate currentDate = now.withDayOfMonth(1);
         LocalDate endDate = now;
         List<ExpenseEntity> list = expenseRepository.findByProfileIdAndDateBetween(profile.getId(), currentDate, endDate);
@@ -46,7 +45,6 @@ public class ExpenseService {
         ProfileEntity profile = profileService.getCurrentProfile();
         ExpenseEntity entity = expenseRepository.findById(expenseId)
                 .orElseThrow(() -> new RuntimeException("Expense not found"));
-        //check for that it is for current user
         if(!entity.getProfile().getId().equals(profile.getId())) {
             throw new RuntimeException("You are not authorized to delete this expense");
         }
@@ -65,20 +63,17 @@ public class ExpenseService {
         return total != null ? total : BigDecimal.ZERO;
     }
 
-    //filter services
     public List<ExpenseDTO> filterExpenses(LocalDate startDate, LocalDate endDate, String keyword, Sort sort) {
         ProfileEntity profile = profileService.getCurrentProfile();
         List<ExpenseEntity> list = expenseRepository.findByProfileIdAndDateBetweenAndNameContainingIgnoreCase(profile.getId(), startDate, endDate, keyword, sort);
         return list.stream().map(this::toDTO).toList();
     }
 
-    //notifications
     public List<ExpenseDTO> getExpensesForUserOnDate(Long profileId, LocalDate date) {
         List<ExpenseEntity> list =  expenseRepository.findByProfileIdAndDate(profileId, date);
         return list.stream().map(this::toDTO).toList();
     }
 
-    // helper methods
     private ExpenseEntity toEntity(ExpenseDTO dto, ProfileEntity profile, CategoryEntity category) {
         return ExpenseEntity.builder()
                 .name(dto.getName())

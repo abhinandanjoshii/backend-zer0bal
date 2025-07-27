@@ -5,8 +5,6 @@ import com.consoleadmin.zer0balance.entity.CategoryEntity;
 import com.consoleadmin.zer0balance.entity.ProfileEntity;
 import com.consoleadmin.zer0balance.repository.CategoryRepository;
 import lombok.RequiredArgsConstructor;
-import org.apache.coyote.Response;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -55,8 +53,6 @@ public class CategoryService {
         return toDTO(existingCategory);
     }
 
-
-    // helper methods (core)
 
     private CategoryEntity toEntity(CategoryDTO categoryDTO, ProfileEntity profile) {
         return CategoryEntity.builder()

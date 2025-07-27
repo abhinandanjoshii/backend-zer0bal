@@ -33,7 +33,7 @@ public class CategoryEntity {
 
     private String icon;
 
-    @ManyToOne(fetch = FetchType.LAZY) //lazy for fast process
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "profile_id", nullable = false)
     private ProfileEntity profile;
 

@@ -33,15 +33,31 @@ public class ProfileService  {
     private String activationUrl;
 
     public ProfileDTO registerProfile(ProfileDTO profileDTO) {
-        // new user
         ProfileEntity newProfile = toEntity(profileDTO);
         newProfile.setActivationToken(UUID.randomUUID().toString());
         newProfile = profileRepository.save(newProfile);
-        // trigger email for user activation
         String activationLink = activationUrl + "/api/v1.0/activate?token=" + newProfile.getActivationToken();
         String subject = "Welcome to Zer0Money, Activate your Account Now : ) ";
-        String emailBody =
-                "Click on the Following Link to activate your Account " + activationLink;
+        String emailBody = "<div style='max-width:600px;margin:auto;border-radius:10px;overflow:hidden;"
+                + "box-shadow:0 5px 15px rgba(0,0,0,0.1);font-family:Segoe UI,sans-serif;'>"
+                + "<div style='background: linear-gradient(135deg, #43cea2, #185a9d); padding: 20px;'>"
+                + "<h2 style='color:white; text-align:center; margin:0;'>🎉 Welcome to Zer0Balance!</h2></div>"
+                // Body
+                + "<div style='padding: 20px; color:#333;'>"
+                + "<p>Hi <strong>" + profileDTO.getFullName() + "</strong>,</p>"
+                + "<p>We're excited to have you on board! You're just one click away from unlocking the full potential of <strong>Zer0Balance</strong>.</p>"
+                + "<p>Click the button below to activate your account and get started:</p>"
+                // CTA Button
+                + "<div style='text-align:center;margin:30px 0;'>"
+                + "<a href='" + activationLink + "' style='display:inline-block;padding:12px 24px;"
+                + "background: linear-gradient(135deg, #667eea, #764ba2);"
+                + "color:#fff;text-decoration:none;border-radius:30px;font-weight:bold;font-size:16px;'>"
+                + "✅ Activate My Account</a></div>"
+                + "<p>If the button doesn't work, copy and paste the following link into your browser:</p>"
+                + "<p style='word-break:break-all;'>" + activationLink + "</p>"
+                + "<p>Thanks for joining us,<br/><strong style='color:#185a9d;'>The Zer0Balance Team</strong></p>"
+                + "</div></div>";
+
         emailService.sendEmail(newProfile.getEmail(), subject, emailBody);
         return toDTO(newProfile);
     }
@@ -98,7 +114,6 @@ public class ProfileService  {
     public ProfileDTO getPublicProfile(String email) {
         ProfileEntity currentUser = null;
         if(email == null) {
-            // fetch from spring security context in case of null
             currentUser = getCurrentProfile();
         }
         else {
@@ -119,7 +134,6 @@ public class ProfileService  {
     public Map<String, Object> authenticateAndGenerateToken(AuthDTO authDTO) {
         try{
             authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(authDTO.getEmail(), authDTO.getPassword()));
-            // creating jwt
             String token = jwtUtil.generateToken(authDTO.getEmail());
             return Map.of(
                     "token", token,

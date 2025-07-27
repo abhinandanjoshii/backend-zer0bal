@@ -7,14 +7,12 @@ import com.consoleadmin.zer0balance.entity.ProfileEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static java.util.stream.Stream.concat;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +27,6 @@ public class DashboardService {
         Map<String, Object> returnValue = new LinkedHashMap<>();
         List<IncomeDTO> latestIncomes = incomeService.getLatest5IncomesForCurrentUser();
         List<ExpenseDTO> latestExpenses = expenseService.getLatest5ExpensesForCurrentUser();
-        // total transactions - > adding income + expenses for now
         List<RecentTransactionDTO> recentTransactions = Stream.concat(latestIncomes.stream().map(income ->
                 RecentTransactionDTO.builder()
                         .id(income.getId())

@@ -41,7 +41,7 @@ public class IncomeEntity {
     @JoinColumn(name = "profile_id", nullable = false)
     private ProfileEntity profile;
 
-    // if user doesn't provide date in that case
+
     @PrePersist
     public void prePersist() {
         if (this.date == null) {

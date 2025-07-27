@@ -42,7 +42,7 @@ public class ExpenseEntity {
     @JoinColumn(name = "profile_id", nullable = false)
     private ProfileEntity profile;
 
-    // in case user didn't provide the time we set here
+
     @PrePersist
     public void prePersist() {
         if (this.date == null) {

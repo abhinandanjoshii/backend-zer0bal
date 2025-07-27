@@ -14,7 +14,6 @@ import java.util.List;
 
 public interface ExpenseRepository extends JpaRepository<ExpenseEntity, Long> {
 
-    // select * from table where profile id order bvyy date
     List<ExpenseEntity> findByProfileIdOrderByDateDesc(Long profileId);
 
     List<ExpenseEntity> findTop5ByProfileIdOrderByDateDesc(Long profileId);
@@ -24,7 +23,6 @@ public interface ExpenseRepository extends JpaRepository<ExpenseEntity, Long> {
 
     List<ExpenseEntity> findByProfileIdAndDateBetween(Long profileId, LocalDate startDate, LocalDate endDate);
 
-    // select * from table where profileid and date between this to this and name like sort by fields
     List<ExpenseEntity> findByProfileIdAndDateBetweenAndNameContainingIgnoreCase(
             Long profileId,
             LocalDate startDate,

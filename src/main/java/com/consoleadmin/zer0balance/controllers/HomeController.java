@@ -10,10 +10,7 @@ public class HomeController {
 
     @GetMapping
     public String healthCheck(){
-        return "Application Server is running !";
+        return "Zer0Balance Server : CONSOLEADMIN !";
     }
-
-
-
 
 }

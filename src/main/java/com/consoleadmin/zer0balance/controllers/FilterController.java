@@ -27,9 +27,7 @@ public class FilterController {
     @PostMapping
     public ResponseEntity<?> filterTransactions(@RequestBody FilterDTO filter) {
         LocalDate now = LocalDate.now();
-        //if startdate in payload -> TAKE , else month 1st
         LocalDate startDate = filter.getStartDate() != null ? filter.getStartDate() : now.withDayOfMonth(1);
-        //if enddate in payload -> TAKE , else month last
         LocalDate endDate = filter.getEndDate() != null ? filter.getEndDate() : now.withDayOfMonth(now.lengthOfMonth());
         String keyword = filter.getKeyword() != null ? filter.getKeyword() : "";
         String sortField = filter.getSortField() != null ? filter.getSortField() : "date"; //date def

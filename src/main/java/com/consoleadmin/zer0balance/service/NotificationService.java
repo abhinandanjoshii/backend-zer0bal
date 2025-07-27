@@ -35,12 +35,8 @@ public class NotificationService {
             for (ProfileEntity profile : profiles) {
                 String body = "<div style='max-width:600px;margin:auto;border-radius:10px;overflow:hidden;"
                         + "box-shadow:0 5px 15px rgba(0,0,0,0.1);font-family:Segoe UI,sans-serif;'>"
-
-                        // Header
                         + "<div style='background: linear-gradient(135deg, #43cea2, #185a9d); padding: 20px;'>"
                         + "<h2 style='color:white; text-align:center; margin:0;'>⏰ Daily Reminder</h2></div>"
-
-                        // message
                         + "<div style='padding: 20px; color:#333;'>"
                         + "<p>Hey <strong>" + profile.getFullName() + "</strong>,</p>"
                         + "<p>Just a friendly reminder to log your income and expenses for <strong>today</strong> in <strong>Zer0Balance</strong>.</p>"
