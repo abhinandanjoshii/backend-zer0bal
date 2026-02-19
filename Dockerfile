@@ -1,5 +1,16 @@
+FROM eclipse-temurin:21-jdk AS builder
+WORKDIR /app
+
+COPY .mvn .mvn
+COPY mvnw pom.xml ./
+RUN chmod +x mvnw && ./mvnw -DskipTests dependency:go-offline
+
+COPY src src
+RUN ./mvnw -DskipTests clean package
+
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY target/zer0balance-0.0.1-SNAPSHOT.jar zer0Balance-v1.0.jar
-EXPOSE 9090
-ENTRYPOINT ["java", "-jar", "zer0Balance-v1.0.jar"]
+COPY --from=builder /app/target/*.jar app.jar
+
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]
