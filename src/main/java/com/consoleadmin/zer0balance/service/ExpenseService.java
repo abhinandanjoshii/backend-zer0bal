@@ -1,101 +1,128 @@
 package com.consoleadmin.zer0balance.service;
 
-import com.consoleadmin.zer0balance.dto.ExpenseDTO;
-import com.consoleadmin.zer0balance.entity.CategoryEntity;
-import com.consoleadmin.zer0balance.entity.ExpenseEntity;
-import com.consoleadmin.zer0balance.entity.ProfileEntity;
-import com.consoleadmin.zer0balance.repository.CategoryRepository;
+import com.consoleadmin.zer0balance.dto.CreateExpenseRequest;
+import com.consoleadmin.zer0balance.dto.CsvUploadResponse;
+import com.consoleadmin.zer0balance.dto.ExpenseResponse;
+import com.consoleadmin.zer0balance.model.Category;
+import com.consoleadmin.zer0balance.model.Expense;
+import com.consoleadmin.zer0balance.model.ExpenseSource;
 import com.consoleadmin.zer0balance.repository.ExpenseRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-
 public class ExpenseService {
 
-    private final CategoryRepository categoryRepository;
     private final ExpenseRepository expenseRepository;
-    private final ProfileService profileService;
+    private final CategorizationService categorizationService;
 
-    public ExpenseDTO addExpense(ExpenseDTO dto) {
-        ProfileEntity profile = profileService.getCurrentProfile();
-        CategoryEntity category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new RuntimeException("Category not found"));
-        ExpenseEntity newExpense = toEntity(dto, profile, category);
-        expenseRepository.save(newExpense);
-        return toDTO(newExpense);
+    public ExpenseResponse createManualExpense(CreateExpenseRequest request) {
+        Expense saved = saveExpense(
+                request.getDate(),
+                request.getAmount(),
+                request.getVendorName(),
+                request.getDescription(),
+                ExpenseSource.MANUAL
+        );
+        return toResponse(saved);
     }
 
-    public List<ExpenseDTO> getCurrentMonthExpensesForCurrentUser() {
-        ProfileEntity profile = profileService.getCurrentProfile();
-        LocalDate now = LocalDate.now();
-        LocalDate currentDate = now.withDayOfMonth(1);
-        LocalDate endDate = now;
-        List<ExpenseEntity> list = expenseRepository.findByProfileIdAndDateBetween(profile.getId(), currentDate, endDate);
-        return list.stream().map(this::toDTO).toList();
-    }
+    public CsvUploadResponse importFromCsv(MultipartFile file) {
+        int savedCount = 0;
+        int anomalyCount = 0;
+        int skippedCount = 0;
 
-    public void deleteExpense(Long expenseId) {
-        ProfileEntity profile = profileService.getCurrentProfile();
-        ExpenseEntity entity = expenseRepository.findById(expenseId)
-                .orElseThrow(() -> new RuntimeException("Expense not found"));
-        if(!entity.getProfile().getId().equals(profile.getId())) {
-            throw new RuntimeException("You are not authorized to delete this expense");
+        try (Reader reader = new InputStreamReader(file.getInputStream());
+             CSVParser parser = CSVFormat.DEFAULT.builder()
+                     .setHeader()
+                     .setSkipHeaderRecord(true)
+                     .setIgnoreHeaderCase(true)
+                     .setTrim(true)
+                     .build()
+                     .parse(reader)) {
+
+            for (CSVRecord row : parser) {
+                try {
+                    LocalDate date = LocalDate.parse(row.get("date"));
+                    BigDecimal amount = new BigDecimal(row.get("amount"));
+                    String vendorName = row.get("vendorName");
+                    String description = row.isMapped("description") ? row.get("description") : null;
+
+                    Expense saved = saveExpense(date, amount, vendorName, description, ExpenseSource.CSV);
+                    savedCount++;
+                    if (saved.isAnomaly()) {
+                        anomalyCount++;
+                    }
+                } catch (Exception ex) {
+                    skippedCount++;
+                }
+            }
+        } catch (IOException ex) {
+            throw new IllegalArgumentException("Unable to read CSV file", ex);
         }
-        expenseRepository.delete(entity);
-    }
 
-    public List<ExpenseDTO> getLatest5ExpensesForCurrentUser() {
-        ProfileEntity profile = profileService.getCurrentProfile();
-        List<ExpenseEntity> list = expenseRepository.findTop5ByProfileIdOrderByDateDesc(profile.getId());
-        return list.stream().map(this::toDTO).toList();
-    }
-
-    public BigDecimal getTotalExpensesForCurrentUser() {
-        ProfileEntity profile = profileService.getCurrentProfile();
-        BigDecimal total = expenseRepository.findTotalExpenseByProfileId(profile.getId());
-        return total != null ? total : BigDecimal.ZERO;
-    }
-
-    public List<ExpenseDTO> filterExpenses(LocalDate startDate, LocalDate endDate, String keyword, Sort sort) {
-        ProfileEntity profile = profileService.getCurrentProfile();
-        List<ExpenseEntity> list = expenseRepository.findByProfileIdAndDateBetweenAndNameContainingIgnoreCase(profile.getId(), startDate, endDate, keyword, sort);
-        return list.stream().map(this::toDTO).toList();
-    }
-
-    public List<ExpenseDTO> getExpensesForUserOnDate(Long profileId, LocalDate date) {
-        List<ExpenseEntity> list =  expenseRepository.findByProfileIdAndDate(profileId, date);
-        return list.stream().map(this::toDTO).toList();
-    }
-
-    private ExpenseEntity toEntity(ExpenseDTO dto, ProfileEntity profile, CategoryEntity category) {
-        return ExpenseEntity.builder()
-                .name(dto.getName())
-                .icon(dto.getIcon())
-                .amount(dto.getAmount())
-                .date(dto.getDate())
-                .profile(profile)
-                .category(category)
+        return CsvUploadResponse.builder()
+                .savedCount(savedCount)
+                .anomalyCount(anomalyCount)
+                .skippedCount(skippedCount)
                 .build();
     }
 
-    private ExpenseDTO toDTO(ExpenseEntity entity) {
-        return ExpenseDTO.builder()
-                .id(entity.getId())
-                .name(entity.getName())
-                .icon(entity.getIcon())
-                .categoryId(entity.getCategory() != null ? entity.getCategory().getId(): null)
-                .categoryName(entity.getCategory() != null ? entity.getCategory().getName(): "N/A")
-                .amount(entity.getAmount())
-                .date(entity.getDate())
-                .createdAt(entity.getCreatedAt())
-                .updatedAt(entity.getUpdatedAt())
+    private Expense saveExpense(LocalDate date,
+                                BigDecimal amount,
+                                String vendorName,
+                                String description,
+                                ExpenseSource source) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than 0");
+        }
+
+        Category category = categorizationService.resolveCategoryForVendor(vendorName);
+
+        Expense expense = Expense.builder()
+                .expenseDate(date)
+                .amount(amount)
+                .vendorName(vendorName)
+                .description(description)
+                .category(category)
+                .anomaly(false)
+                .source(source)
+                .build();
+
+        Expense saved = expenseRepository.save(expense);
+
+        BigDecimal categoryAvg = expenseRepository
+                .findAverageAmountByCategoryIdAndExpenseIdNot(category.getId(), saved.getId());
+
+        if (categoryAvg != null && saved.getAmount().compareTo(categoryAvg.multiply(BigDecimal.valueOf(3))) > 0) {
+            saved.setAnomaly(true);
+            saved = expenseRepository.save(saved);
+        }
+
+        return saved;
+    }
+
+    public ExpenseResponse toResponse(Expense expense) {
+        return ExpenseResponse.builder()
+                .id(expense.getId())
+                .date(expense.getExpenseDate())
+                .amount(expense.getAmount())
+                .vendorName(expense.getVendorName())
+                .description(expense.getDescription())
+                .category(expense.getCategory().getName())
+                .anomaly(expense.isAnomaly())
+                .source(expense.getSource())
                 .build();
     }
 }
