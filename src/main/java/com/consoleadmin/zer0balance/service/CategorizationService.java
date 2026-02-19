@@ -8,6 +8,7 @@ import com.consoleadmin.zer0balance.repository.CategoryRepository;
 import com.consoleadmin.zer0balance.repository.VendorCategoryRuleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class CategorizationService {
 
     public static final String UNCATEGORIZED = "Uncategorized";
@@ -32,6 +34,7 @@ public class CategorizationService {
                 .orElseGet(() -> getOrCreateCategory(UNCATEGORIZED));
     }
 
+    @Transactional
     public VendorRuleResponse upsertRule(VendorRuleRequest request) {
         Category category = getOrCreateCategory(request.getCategoryName());
         String keyword = normalize(request.getVendorKeyword());
@@ -60,6 +63,7 @@ public class CategorizationService {
                 .toList();
     }
 
+    @Transactional
     public Category getOrCreateCategory(String categoryName) {
         return categoryRepository.findByNameIgnoreCase(categoryName)
                 .orElseGet(() -> categoryRepository.save(Category.builder()
